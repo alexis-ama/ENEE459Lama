@@ -36,13 +36,15 @@ from quantize_helper import (
 )
 
 from quantize import(
-    select_calibration
+    select_calibration,
+    precision_row
 )
 
 def sweep_precisions (model: Mapping[str, Any], 
                       configs: Sequence[Mapping[str, Any]], ) -> tuple[dict, ...]:
-    
-    tensors_list = list(model["tensors"])
+
+    ##  Step 1
+    original_tensors = list(model["tensors"])
 
     if "activations" not in model:
         raise(TensorError)
@@ -51,11 +53,13 @@ def sweep_precisions (model: Mapping[str, Any],
 
     activations_tuple = tuple(model["activations"])
 
-    flattened_activations_tuple = select_calibration(model["activations"])
+    flattened_activations_values_tuple = select_calibration(activations_tuple)
 
+    ## Step 2
     report_rows = []
     seen_config_labels = set()
 
+    ## Step 3
     for c in configs:
         if "label" in c:
             label = c["label"]
@@ -69,7 +73,20 @@ def sweep_precisions (model: Mapping[str, Any],
         else:
             seen_config_labels.add(label)
 
-            selected = select_calibration(model["activations"], c["calibration"])
+            selected_calib_values = select_calibration(model["activations"], c["calibration"])
+
+            row = precision_row(model["name"], c, original_tensors, selected_calib_values, flattened_activations_values_tuple)
+            report_rows.append(row)
+
+    ## Step 4
+    if not configs:
+        raise(TensorError)
+    else:
+        return tuple(report_rows)
+
+
+    
+
 
 
 
