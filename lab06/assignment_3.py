@@ -1,38 +1,13 @@
 from __future__ import annotations
 
-import math
-import struct
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 from pathlib import Path
 import json
 
 from tensors import (
-    SCALE_BYTES,
-    ZERO_BYTES,
-    Sample,
-    Tensor,
     TensorError,
     load_model,
-    dtype_bytes,
-    elements,
-    total_parameters,
     materialise_samples,
-)
-
-from quantize_helper import (
-    _channel_slice,
-    _qmin_qmax,
-    _range_of,
-    _round_half_up,
-    _scale_zero,
-    CALIBRATIONS,
-    CLIP_METHODS,
-    DEFAULT_BITS,
-    DEFAULT_PERCENTILE,
-    GRANULARITIES,
-    MSE_CANDIDATES,
-    PRECISIONS,
 )
 
 from quantize import(
