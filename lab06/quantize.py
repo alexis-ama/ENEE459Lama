@@ -105,7 +105,8 @@ def select_calibration(activations: Sequence[Sample],
             f"unknown calibration policy {policy!r}; known: {list(CALIBRATIONS)}"
         )
     if not chosen:
-        raise TensorError(f"calibration policy {policy!r} selected no samples")
+        raise TensorError(f"calibration policy {policy!r} selected no samples") 
+        # theres a policy but chosen is empty bc acts is empty
     return tuple(v for s in chosen for v in s.data)
 
 

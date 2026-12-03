@@ -46,10 +46,8 @@ def sweep_precisions (model: Mapping[str, Any],
     ##  Step 1
     original_tensors = list(model["tensors"])
 
-    if "activations" not in model:
-        raise(TensorError)
-    elif model["activations"] == None:
-        raise(TensorError)
+    if not model["activations"]:
+        raise(TensorError("activations is missing or empty so no INT8 build can be calibrated without activation data"))
 
     activations_tuple = tuple(model["activations"])
 
@@ -58,6 +56,10 @@ def sweep_precisions (model: Mapping[str, Any],
     ## Step 2
     report_rows = []
     seen_config_labels = set()
+
+    ## Step 4.1
+    if not configs:
+        raise(TensorError("configs is empty"))
 
     ## Step 3
     for c in configs:
@@ -69,20 +71,67 @@ def sweep_precisions (model: Mapping[str, Any],
             label = ""
 
         if label in seen_config_labels:
-            raise(TensorError)
+            raise(TensorError(f"duplicate {label} config labels"))
         else:
             seen_config_labels.add(label)
 
-            selected_calib_values = select_calibration(model["activations"], c["calibration"])
+            if "calibration" not in c:
+                selected_calib_values = select_calibration(activations_tuple, "all")
+            else:
+                selected_calib_values = select_calibration(activations_tuple, c["calibration"])
 
             row = precision_row(model["name"], c, original_tensors, selected_calib_values, flattened_activations_values_tuple)
             report_rows.append(row)
 
-    ## Step 4
-    if not configs:
-        raise(TensorError)
-    else:
-        return tuple(report_rows)
+    ## Step 4.2
+    return tuple(report_rows)
+
+## Testing
+if __name__ == "__main__":
+    json_path = Path("model.json")
+
+    model_spec = load_model(json_path)
+    
+    raw_samples = materialise_samples(layer="conv3", width=40, count=32, seed=model_spec["seed"] + 100)
+    
+    model_spec["activations"] = raw_samples
+
+    configs = [
+        {"label": "FP32 Baseline", "precision": "fp32"},
+        {"label": "FP16", "precision": "fp16"},
+        {
+            "label": "INT8 Per-Tensor (All)",
+            "precision": "int8",
+            "granularity": "per_tensor",
+            "symmetric": False,
+            "clip": "minmax",
+            "calibration": "all",
+        },
+        {
+            "label": "INT8 Per-Channel (All)",
+            "precision": "int8",
+            "granularity": "per_channel",
+            "symmetric": True,
+            "clip": "minmax",
+            "calibration": "all",
+        },
+        {
+            "label": "INT8 Per-Channel (Class 0 Only)",
+            "precision": "int8",
+            "granularity": "per_channel",
+            "symmetric": True,
+            "clip": "minmax",
+            "calibration": "one_class",
+        },
+    ]
+    
+    output = sweep_precisions(model_spec, configs)
+
+    output_file = Path("assignment_3_outputs.json")
+    with open(output_file, "w") as f:
+        json.dump(output, f, indent=4)
+
+    print(f"sweep_precisions output saved to {output_file.resolve()}")
 
 
     
