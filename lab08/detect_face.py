@@ -54,7 +54,7 @@ def detect_faces(image_path, output_path="output_detected.png", conf_threshold=0
 
 
 
-# Edge detectionjjj
+# Edge detection
 def non_maximum_suppression(magnitude, angle):
     pass
 
