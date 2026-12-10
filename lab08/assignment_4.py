@@ -2,9 +2,6 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageFilter
 import warnings
-from scipy.ndimage import convolve, gaussian_filter
-
-import cv2
 
 MODEL_PATH = "version-RFB-320.onnx"
 
